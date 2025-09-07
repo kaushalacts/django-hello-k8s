@@ -3,7 +3,7 @@ kind: Deployment
 metadata:
   name: hello-world-deployment
 spec:
-  replicas: 2
+  replicas: 1
   selector:
     matchLabels:
       app: hello-world
@@ -14,7 +14,7 @@ spec:
     spec:
       containers:
       - name: hello-world
-        image: thehiddenboy143/hello-world:v3
+        image: thehiddenboy143/hello-error:v1
         ports:
         - containerPort: 8000
         env:
