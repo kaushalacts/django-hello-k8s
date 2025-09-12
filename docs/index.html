@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>django-hello-k8s CI/CD Pipeline</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: linear-gradient(135deg, #0f172a 0%, #1e293b 50%, #334155 100%);
+            min-height: 100vh;
+            padding: 20px;
+            overflow-x: auto;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 24px;
+            padding: 40px;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 50px;
+        }
+
+        .title {
+            font-size: 3rem;
+            font-weight: 800;
+            background: linear-gradient(135deg, #60a5fa, #34d399, #fbbf24);
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 10px;
+            text-shadow: 0 0 30px rgba(96, 165, 250, 0.5);
+        }
+
+        .repo-link {
+            color: #94a3b8;
+            font-size: 1.1rem;
+            text-decoration: none;
+            padding: 8px 16px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 20px;
+            transition: all 0.3s ease;
+        }
+
+        .repo-link:hover {
+            background: rgba(255, 255, 255, 0.2);
+            transform: translateY(-2px);
+        }
+
+        .pipeline {
+            display: flex;
+            flex-direction: column;
+            gap: 40px;
+            margin-top: 40px;
+        }
+
+        .stage-section {
+            display: flex;
+            flex-direction: column;
+            gap: 30px;
+        }
+
+        .section-title {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: #e2e8f0;
+            text-align: center;
+            margin-bottom: 20px;
+            padding: 15px 30px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 50px;
+            backdrop-filter: blur(10px);
+        }
+
+        .stage-row {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 30px;
+            flex-wrap: wrap;
+        }
+
+        .stage {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(15px);
+            border-radius: 20px;
+            padding: 30px;
+            min-width: 280px;
+            text-align: center;
+            border: 2px solid transparent;
+            transition: all 0.4s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .stage::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: linear-gradient(135deg, transparent, rgba(255, 255, 255, 0.1));
+            border-radius: 20px;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        .stage:hover::before {
+            opacity: 1;
+        }
+
+        .stage:hover {
+            transform: translateY(-10px) scale(1.02);
+            box-shadow: 0 25px 50px rgba(0, 0, 0, 0.3);
+        }
+
+        .stage-icon {
+            font-size: 3.5rem;
+            margin-bottom: 20px;
+            display: block;
+            position: relative;
+            z-index: 2;
+        }
+
+        .stage-title {
+            font-size: 1.3rem;
+            font-weight: 700;
+            margin-bottom: 10px;
+            color: #f8fafc;
+            position: relative;
+            z-index: 2;
+        }
+
+        .stage-desc {
+            font-size: 0.95rem;
+            color: #cbd5e1;
+            line-height: 1.6;
+            position: relative;
+            z-index: 2;
+        }
+
+        /* Technology-specific colors */
+        .django { 
+            border-color: #092e20; 
+            background: linear-gradient(135deg, rgba(9, 46, 32, 0.2), rgba(34, 197, 94, 0.1));
+        }
+        
+        .docker { 
+            border-color: #2496ed; 
+            background: linear-gradient(135deg, rgba(36, 150, 237, 0.2), rgba(59, 130, 246, 0.1));
+        }
+        
+        .k8s { 
+            border-color: #326ce5; 
+            background: linear-gradient(135deg, rgba(50, 108, 229, 0.2), rgba(99, 102, 241, 0.1));
+        }
+        
+        .github { 
+            border-color: #24292e; 
+            background: linear-gradient(135deg, rgba(36, 41, 46, 0.3), rgba(75, 85, 99, 0.1));
+        }
+
+        .success { 
+            border-color: #16a34a; 
+            background: linear-gradient(135deg, rgba(22, 163, 74, 0.2), rgba(34, 197, 94, 0.1));
+        }
+
+        .error { 
+            border-color: #dc2626; 
+            background: linear-gradient(135deg, rgba(220, 38, 38, 0.2), rgba(239, 68, 68, 0.1));
+        }
+
+        /* Flow Arrows */
+        .flow-arrow {
+            width: 60px;
+            height: 4px;
+            background: linear-gradient(90deg, #60a5fa, #34d399);
+            position: relative;
+            margin: 20px auto;
+            border-radius: 2px;
+            box-shadow: 0 0 20px rgba(96, 165, 250, 0.5);
+        }
+
+        .flow-arrow::after {
+            content: '';
+            position: absolute;
+            right: -10px;
+            top: -8px;
+            width: 0;
+            height: 0;
+            border-left: 15px solid #34d399;
+            border-top: 10px solid transparent;
+            border-bottom: 10px solid transparent;
+            filter: drop-shadow(0 0 10px rgba(52, 211, 153, 0.5));
+        }
+
+        .vertical-arrow {
+            width: 4px;
+            height: 40px;
+            background: linear-gradient(180deg, #60a5fa, #34d399);
+            margin: 0 auto;
+            border-radius: 2px;
+            position: relative;
+            box-shadow: 0 0 20px rgba(96, 165, 250, 0.5);
+        }
+
+        .vertical-arrow::after {
+            content: '';
+            position: absolute;
+            bottom: -10px;
+            left: -8px;
+            width: 0;
+            height: 0;
+            border-top: 15px solid #34d399;
+            border-left: 10px solid transparent;
+            border-right: 10px solid transparent;
+            filter: drop-shadow(0 0 10px rgba(52, 211, 153, 0.5));
+        }
+
+        /* Monitoring Section */
+        .monitoring {
+            background: linear-gradient(135deg, rgba(168, 85, 247, 0.2), rgba(139, 92, 246, 0.1));
+            border: 2px solid #a855f7;
+            border-radius: 30px;
+            padding: 40px;
+            margin-top: 50px;
+            text-align: center;
+        }
+
+        .monitoring-title {
+            font-size: 2rem;
+            font-weight: 700;
+            color: #f3e8ff;
+            margin-bottom: 20px;
+        }
+
+        .monitoring-items {
+            display: flex;
+            justify-content: space-around;
+            flex-wrap: wrap;
+            gap: 20px;
+            margin-top: 30px;
+        }
+
+        .monitoring-item {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 20px;
+            border-radius: 15px;
+            min-width: 200px;
+            backdrop-filter: blur(10px);
+            transition: all 0.3s ease;
+        }
+
+        .monitoring-item:hover {
+            transform: translateY(-5px);
+            background: rgba(255, 255, 255, 0.15);
+        }
+
+        .monitoring-icon {
+            font-size: 2.5rem;
+            margin-bottom: 15px;
+        }
+
+        /* Responsive Design */
+        @media (max-width: 768px) {
+            .title {
+                font-size: 2rem;
+            }
+            
+            .stage {
+                min-width: 250px;
+            }
+            
+            .stage-row {
+                flex-direction: column;
+            }
+            
+            .monitoring-items {
+                flex-direction: column;
+            }
+        }
+
+        /* Animation */
+        @keyframes slideInUp {
+            from {
+                opacity: 0;
+                transform: translateY(50px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .stage {
+            animation: slideInUp 0.6s ease forwards;
+        }
+
+        .stage:nth-child(1) { animation-delay: 0.1s; }
+        .stage:nth-child(2) { animation-delay: 0.2s; }
+        .stage:nth-child(3) { animation-delay: 0.3s; }
+        .stage:nth-child(4) { animation-delay: 0.4s; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1 class="title">django-hello-k8s CI/CD Pipeline</h1>
+            <a href="https://github.com/kaushalacts/django-hello-k8s" class="repo-link" target="_blank">
+                🔗 View Repository
+            </a>
+        </div>
+
+        <div class="pipeline">
+            <!-- Source & Trigger -->
+            <div class="stage-section">
+                <div class="section-title">🚀 Source Control & Trigger</div>
+                <div class="stage-row">
+                    <div class="stage github">
+                        <span class="stage-icon">📝</span>
+                        <div class="stage-title">Code Commit</div>
+                        <div class="stage-desc">Developer pushes to django-hello-k8s repository</div>
+                    </div>
+                    <div class="stage github">
+                        <span class="stage-icon">⚡</span>
+                        <div class="stage-title">GitHub Actions</div>
+                        <div class="stage-desc">Webhook triggers CI/CD workflow automatically</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="vertical-arrow"></div>
+
+            <!-- Django Build & Test -->
+            <div class="stage-section">
+                <div class="section-title">🐍 Django Development Pipeline</div>
+                <div class="stage-row">
+                    <div class="stage django">
+                        <span class="stage-icon">🐍</span>
+                        <div class="stage-title">Python 3.12 Setup</div>
+                        <div class="stage-desc">Install Python & pip install requirements.txt</div>
+                    </div>
+                    <div class="stage django">
+                        <span class="stage-icon">🧪</span>
+                        <div class="stage-title">Django Tests</div>
+                        <div class="stage-desc">python hello-world.py test & code quality checks</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="vertical-arrow"></div>
+
+            <!-- Docker Pipeline -->
+            <div class="stage-section">
+                <div class="section-title">🐳 Docker Containerization</div>
+                <div class="stage-row">
+                    <div class="stage docker">
+                        <span class="stage-icon">🐳</span>
+                        <div class="stage-title">Docker Build</div>
+                        <div class="stage-desc">Build image from Dockerfile (python:3.12-slim)</div>
+                    </div>
+                    <div class="stage docker">
+                        <span class="stage-icon">🧪</span>
+                        <div class="stage-title">Container Test</div>
+                        <div class="stage-desc">Verify Django runs correctly in container</div>
+                    </div>
+                    <div class="stage docker">
+                        <span class="stage-icon">📤</span>
+                        <div class="stage-title">Push Registry</div>
+                        <div class="stage-desc">Push to Docker Hub/ECR/GCR</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="vertical-arrow"></div>
+
+            <!-- Kubernetes Deployment -->
+            <div class="stage-section">
+                <div class="section-title">☸️ Kubernetes Deployment</div>
+                <div class="stage-row">
+                    <div class="stage k8s">
+                        <span class="stage-icon">🎭</span>
+                        <div class="stage-title">Staging Deploy</div>
+                        <div class="stage-desc">kubectl apply k8s-manifests/ to staging cluster</div>
+                    </div>
+                    <div class="stage k8s">
+                        <span class="stage-icon">❤️</span>
+                        <div class="stage-title">Health Checks</div>
+                        <div class="stage-desc">Readiness & liveness probes validation</div>
+                    </div>
+                    <div class="stage k8s">
+                        <span class="stage-icon">🎯</span>
+                        <div class="stage-title">Integration Tests</div>
+                        <div class="stage-desc">End-to-end testing in K8s environment</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="vertical-arrow"></div>
+
+            <!-- Production Deployment -->
+            <div class="stage-section">
+                <div class="section-title">🌐 Production Deployment</div>
+                <div class="stage-row">
+                    <div class="stage success">
+                        <span class="stage-icon">👤</span>
+                        <div class="stage-title">Manual Approval</div>
+                        <div class="stage-desc">DevOps team approves production release</div>
+                    </div>
+                    <div class="stage k8s">
+                        <span class="stage-icon">🔄</span>
+                        <div class="stage-title">Rolling Update</div>
+                        <div class="stage-desc">Zero-downtime deployment with K8s rolling updates</div>
+                    </div>
+                    <div class="stage success">
+                        <span class="stage-icon">🎉</span>
+                        <div class="stage-title">Production Live</div>
+                        <div class="stage-desc">Django app running on production K8s cluster</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Monitoring Section -->
+            <div class="monitoring">
+                <div class="monitoring-title">📊 Continuous Monitoring & Operations</div>
+                <div class="monitoring-items">
+                    <div class="monitoring-item">
+                        <div class="monitoring-icon">📈</div>
+                        <div class="stage-title">Auto Scaling</div>
+                        <div class="stage-desc">kubectl scale deployment based on load</div>
+                    </div>
+                    <div class="monitoring-item">
+                        <div class="monitoring-icon">⏪</div>
+                        <div class="stage-title">Rollback</div>
+                        <div class="stage-desc">Instant rollback to previous K8s deployment</div>
+                    </div>
+                    <div class="monitoring-item">
+                        <div class="monitoring-icon">🔍</div>
+                        <div class="stage-title">Pod Monitoring</div>
+                        <div class="stage-desc">kubectl logs & performance monitoring</div>
+                    </div>
+                    <div class="monitoring-item">
+                        <div class="monitoring-icon">🚨</div>
+                        <div class="stage-title">Alerts</div>
+                        <div class="stage-desc">Real-time notifications for issues</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</body>
+</html>
